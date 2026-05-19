@@ -1,0 +1,36 @@
+services:
+  garage:
+    image: docker.io/dxflrs/garage:v2.3.0
+    restart: always
+    environment:
+      GARAGE_RPC_SECRET: "${GARAGE_RPC_SECRET-garagerpcsecretgaragerpcsecretgaragerpc\
+        secretgaragerpcsecretgara}"
+      GARAGE_ADMIN_SECRET: "${GARAGE_ADMIN_SECRET-superadminsecret}"
+      GARAGE_ADMIN_TOKEN: "${GARAGE_ADMIN_SECRET-superadminsecret}"
+      GARAGE_DEFAULT_BUCKET: "${GARAGE_BUCKET-default}"
+      GARAGE_DEFAULT_ACCESS_KEY: "GK${GARAGE_DEFAULT_ACCESS_KEY-garagedefaultaccesskeygaragedefa}"
+      GARAGE_DEFAULT_SECRET_KEY: "${GARAGE_DEFAULT_SECRET_KEY-garagedefaultsecretkeyg\
+        aragedefaultsecretkeygaragedefaultsecretk}"
+    env_file: .env
+    volumes:
+      - ./.storage/garage/etc/garage.toml:/etc/garage.toml:ro
+      - ./.storage/garage/var/lib/garage/meta:/var/lib/garage/meta
+      - ./.storage/garage/var/lib/garage/data:/var/lib/garage/data
+    command: /garage server --single-node --default-bucket
+    profiles: ["storage", "garage", "dev"]
+
+  garage-webui:
+    image: docker.io/khairul169/garage-webui:1.1.0
+    container_name: garage-webui
+    restart: unless-stopped
+    volumes:
+      - ./.storage/garage/etc/garage.toml:/etc/garage.toml:ro
+    tmpfs: /tmp
+    ports:
+      - "${HOST_IP-127.0.0.1}:3909:3909"
+    environment:
+      API_BASE_URL: "http://garage:3903"
+      S3_ENDPOINT_URL: "http://garage:3900"
+      API_ADMIN_KEY: "${GARAGE_ADMIN_SECRET-superadminsecret}"
+    env_file: .env
+    profiles: ["storage", "garage", "dev"]
